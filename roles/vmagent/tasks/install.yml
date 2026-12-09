@@ -120,7 +120,7 @@
     - -v
     - "{{ vmagent_bin_dir }}/vmagent-prod"
   register: restorecon_result
-  changed_when: "'relabeled' in restorecon_result.stdout"
+  changed_when: restorecon_result.stdout | length > 0
   when:
   - ansible_facts['selinux'] is defined
   - ansible_facts['selinux'].status == "enabled"

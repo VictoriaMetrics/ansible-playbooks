@@ -100,3 +100,16 @@
       state: absent
     when:
     - not ansible_check_mode
+
+- name: Restore SELinux context for vlagent binary
+  ansible.builtin.command:
+    argv:
+    - restorecon
+    - -v
+    - "{{ vlagent_bin_dir }}/vlagent-prod"
+  register: restorecon_result
+  changed_when: restorecon_result.stdout | length > 0
+  when:
+  - ansible_facts['selinux'] is defined
+  - ansible_facts['selinux'].status == "enabled"
+  - not ansible_check_mode

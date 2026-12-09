@@ -27,7 +27,7 @@
         enabled: yes
 
 - name: Converge
-  hosts: vlagent-proxy-debian13
+  hosts: test_target
   become: yes
   vars:
     vlagent_install_download_to_control: false

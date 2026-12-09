@@ -8,7 +8,7 @@ dependency:
 driver:
   name: docker
 platforms:
-  - name: vlagent-download-to-control-debian13
+  - name: vlagent-download-to-control-${MOLECULE_DISTRO:-debian13}
     image: "geerlingguy/docker-${MOLECULE_DISTRO:-debian13}-ansible:latest"
     command: ${MOLECULE_DOCKER_COMMAND:-""}
     volumes:
