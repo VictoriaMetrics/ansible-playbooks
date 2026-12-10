@@ -8,11 +8,17 @@
     mode: "0644"
   notify: Restart vmauth service
 
+- name: "Systemd | Check vmauth systemd unit file"
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ vmauth_service_name }}.service"
+  register: vmauth_unit_file
+
 - name: "Systemd | ensure vmauth service is enabled" # noqa: no-handler
   become: true
   ansible.builtin.systemd:
     name: "{{ vmauth_service_name }}"
     enabled: true
+  when: vmauth_unit_file.stat.exists
 
 - name: Prepare configuration dir
   ansible.builtin.file:

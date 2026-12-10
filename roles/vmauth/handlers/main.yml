@@ -3,9 +3,11 @@
   ansible.builtin.systemd:
     name: "{{ vmauth_service_name }}"
     state: reloaded
+  when: vmauth_unit_file.stat.exists
 
 - name: Restart vmauth service
   ansible.builtin.systemd:
     daemon_reload: true
     name: "{{ vmauth_service_name }}"
     state: restarted
+  when: vmauth_unit_file.stat.exists

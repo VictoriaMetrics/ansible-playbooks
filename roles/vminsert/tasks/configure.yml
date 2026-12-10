@@ -8,11 +8,17 @@
     mode: "0644"
   notify: Restart vminsert service
 
+- name: "Systemd | Check vminsert systemd unit file"
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ vminsert_service_name }}.service"
+  register: vminsert_unit_file
+
 - name: "Systemd | ensure vminsert service is enabled" # noqa: no-handler
   become: true
   ansible.builtin.systemd:
     name: "{{ vminsert_service_name }}"
     enabled: true
+  when: vminsert_unit_file.stat.exists
 
 - name: Prepare configuration dir
   ansible.builtin.file:

@@ -4,3 +4,4 @@
     daemon_reload: true
     name: "{{ vmstorage_service_name }}"
     state: restarted
+  when: vmstorage_unit_file.stat.exists

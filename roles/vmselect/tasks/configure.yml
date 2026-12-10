@@ -8,11 +8,17 @@
     mode: "0644"
   notify: Restart vmselect service
 
+- name: "Systemd | Check vmselect systemd unit file"
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ vmselect_service_name }}.service"
+  register: vmselect_unit_file
+
 - name: "Systemd | ensure vmselect service is enabled" # noqa: no-handler
   become: true
   ansible.builtin.systemd:
     name: "{{ vmselect_service_name }}"
     enabled: true
+  when: vmselect_unit_file.stat.exists
 
 - name: Prepare configuration dir
   ansible.builtin.file:
