@@ -8,11 +8,17 @@
     mode: "0644"
   notify: Restart vmstorage service
 
+- name: "Systemd | Check vmstorage systemd unit file"
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ vmstorage_service_name }}.service"
+  register: vmstorage_unit_file
+
 - name: "Systemd | ensure vmstorage service is enabled" # noqa: no-handler
   become: true
   ansible.builtin.systemd:
     name: "{{ vmstorage_service_name }}"
     enabled: true
+  when: vmstorage_unit_file.stat.exists
 
 - name: Prepare configuration dir
   ansible.builtin.file:

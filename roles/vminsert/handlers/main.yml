@@ -4,3 +4,4 @@
     daemon_reload: true
     name: "{{ vminsert_service_name }}"
     state: restarted
+  when: vminsert_unit_file.stat.exists
