@@ -1,0 +1,39 @@
+---
+- name: Configure env data file
+  ansible.builtin.template:
+    src: service.env.j2
+    dest: "{{ mcp_victoriatraces_service_env_data_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: "{{ mcp_victoriatraces_ansible_no_log }}"
+  notify: Restart mcp-victoriatraces service
+
+- name: Copy mcp-victoriatraces systemd unit file
+  ansible.builtin.template:
+    src: mcp-victoriatraces.service.j2
+    dest: "/etc/systemd/system/{{ mcp_victoriatraces_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: config_template
+  notify: Restart mcp-victoriatraces service
+
+- name: Daemon-reload mcp-victoriatraces service # noqa: no-handler
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: config_template is changed
+  changed_when: config_template is changed
+
+- name: Check mcp-victoriatraces systemd unit file
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ mcp_victoriatraces_service_name }}.service"
+  register: mcp_victoriatraces_unit_file
+
+- name: Ensure mcp-victoriatraces service is enabled on boot
+  become: true
+  ansible.builtin.systemd:
+    name: "{{ mcp_victoriatraces_service_name }}"
+    enabled: true
+  when: mcp_victoriatraces_unit_file.stat.exists

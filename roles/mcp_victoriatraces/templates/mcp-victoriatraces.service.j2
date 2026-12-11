@@ -1,0 +1,38 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=VictoriaTraces MCP server
+After=network.target
+
+[Service]
+Type=simple
+User={{ mcp_victoriatraces_system_user }}
+Group={{ mcp_victoriatraces_system_group }}
+ExecStart={{ mcp_victoriatraces_bin_dir }}/mcp-victoriatraces
+
+SyslogIdentifier={{ mcp_victoriatraces_service_name }}
+Restart=always
+
+PrivateTmp=yes
+ProtectHome={{ mcp_victoriatraces_systemd_protect_home }}
+NoNewPrivileges=yes
+
+ProtectSystem=full
+
+{% if mcp_victoriatraces_systemd_version | int >= 232 %}
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=yes
+{% endif %}
+
+EnvironmentFile={{ mcp_victoriatraces_service_env_data_file }}
+{% if mcp_victoriatraces_exec_start_post != "" %}
+ExecStartPost={{ mcp_victoriatraces_exec_start_post }}
+{% endif %}
+
+{% if mcp_victoriatraces_exec_stop != "" %}
+ExecStop={{ mcp_victoriatraces_exec_stop }}
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

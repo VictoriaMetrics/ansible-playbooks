@@ -1,0 +1,31 @@
+---
+mcp_victorialogs_version: "v1.11.0"
+mcp_victorialogs_service_name: "mcp-victorialogs"
+
+mcp_victorialogs_repo_url: "https://github.com/VictoriaMetrics/mcp-victorialogs"
+mcp_victorialogs_download_url: "{{ mcp_victorialogs_repo_url }}/releases/download/{{ mcp_victorialogs_version }}/mcp-victorialogs_Linux_{{ mcp_victorialogs_arch }}.tar.gz"
+
+mcp_victorialogs_system_user: "mcp-victorialogs"
+mcp_victorialogs_system_group: "{{ mcp_victorialogs_system_user }}"
+
+mcp_victorialogs_install_download_to_control: false
+mcp_victorialogs_bin_dir: /usr/local/bin
+
+mcp_victorialogs_ansible_no_log: "{{ vm_ansible_no_log | default(true) }}"
+
+vm_proxy_http: ""
+vm_proxy_https: ""
+
+mcp_victorialogs_exec_start_post: ""
+mcp_victorialogs_exec_stop: ""
+
+# See https://www.freedesktop.org/software/systemd/man/systemd.exec.html#ProtectHome=
+# Available options: 'yes', 'read-only', 'tmpfs'
+mcp_victorialogs_systemd_protect_home: "yes"
+
+# See https://github.com/VictoriaMetrics/mcp-victorialogs#configuration
+mcp_victorialogs_service_env:
+  VL_INSTANCE_ENTRYPOINT: "http://127.0.0.1:9428"
+  MCP_SERVER_MODE: "http"
+  MCP_LISTEN_ADDR: "0.0.0.0:8081"
+mcp_victorialogs_service_env_data_file: "/etc/default/{{ mcp_victorialogs_service_name }}.env"

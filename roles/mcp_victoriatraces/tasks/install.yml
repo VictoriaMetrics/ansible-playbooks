@@ -1,0 +1,129 @@
+---
+- name: Create mcp-victoriatraces system group
+  ansible.builtin.group:
+    name: "{{ mcp_victoriatraces_system_group }}"
+    state: present
+    system: true
+  when: mcp_victoriatraces_system_group != "root"
+
+- name: Create mcp-victoriatraces system user
+  ansible.builtin.user:
+    name: "{{ mcp_victoriatraces_system_user }}"
+    groups: "{{ mcp_victoriatraces_system_group }}"
+    append: true
+    shell: /usr/sbin/nologin
+    system: true
+    createhome: false
+  when: mcp_victoriatraces_system_user != "root"
+
+- name: Ensure existence of bin directory
+  ansible.builtin.file:
+    path: "{{ mcp_victoriatraces_bin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install directly to target host
+  when:
+  - not mcp_victoriatraces_install_download_to_control | bool
+  - not ansible_check_mode
+  - mcp_victoriatraces_needs_install | bool
+  block:
+  - name: Create download dir on target host
+    ansible.builtin.tempfile:
+      state: directory
+      suffix: -mcp-victoriatraces
+    register: mcp_victoriatraces_download_dir
+
+  - name: Download and unarchive mcp-victoriatraces release binary
+    environment:
+      http_proxy: "{{ vm_proxy_http }}"
+      https_proxy: "{{ vm_proxy_https }}"
+    ansible.builtin.unarchive:
+      src: "{{ mcp_victoriatraces_download_url }}"
+      dest: "{{ mcp_victoriatraces_download_dir.path }}"
+      remote_src: yes
+      include:
+      - mcp-victoriatraces
+      extra_opts:
+      - --no-same-owner
+
+  - name: Replace mcp-victoriatraces binary at target dir
+    notify: Restart mcp-victoriatraces service
+    ansible.builtin.copy:
+      src: "{{ mcp_victoriatraces_download_dir.path }}/mcp-victoriatraces"
+      dest: "{{ mcp_victoriatraces_bin_dir }}/mcp-victoriatraces"
+      mode: "0751"
+      owner: root
+      group: "{{ mcp_victoriatraces_system_group }}"
+      remote_src: true
+
+  always:
+  - name: Clear download dir on target host
+    ansible.builtin.file:
+      path: "{{ mcp_victoriatraces_download_dir.path }}"
+      state: absent
+    when:
+    - mcp_victoriatraces_download_dir.path is defined
+
+- name: Install via control host
+  when:
+  - mcp_victoriatraces_install_download_to_control | bool
+  - not ansible_check_mode
+  - mcp_victoriatraces_needs_install | bool
+  block:
+  - name: Create download dir on control host
+    ansible.builtin.tempfile:
+      state: directory
+      suffix: -mcp-victoriatraces
+    register: mcp_victoriatraces_download_dir
+    delegate_to: localhost
+    become: no
+
+  - name: Download and unarchive mcp-victoriatraces release binary
+    environment:
+      http_proxy: "{{ vm_proxy_http }}"
+      https_proxy: "{{ vm_proxy_https }}"
+    ansible.builtin.unarchive:
+      src: "{{ mcp_victoriatraces_download_url }}"
+      dest: "{{ mcp_victoriatraces_download_dir.path }}"
+      remote_src: yes
+      include:
+      - mcp-victoriatraces
+      extra_opts:
+      - --no-same-owner
+    delegate_to: localhost
+    become: no
+
+  - name: Copy mcp-victoriatraces binary to target host
+    notify: Restart mcp-victoriatraces service
+    ansible.builtin.copy:
+      src: "{{ mcp_victoriatraces_download_dir.path }}/mcp-victoriatraces"
+      dest: "{{ mcp_victoriatraces_bin_dir }}/mcp-victoriatraces"
+      mode: "0751"
+      owner: root
+      group: "{{ mcp_victoriatraces_system_group }}"
+
+  always:
+  - name: Clear download dir on control host
+    delegate_to: localhost
+    become: no
+    ansible.builtin.file:
+      path: "{{ mcp_victoriatraces_download_dir.path }}"
+      state: absent
+    when:
+    - mcp_victoriatraces_download_dir.path is defined
+
+- name: Restore SELinux context for mcp-victoriatraces binary
+  ansible.builtin.command:
+    argv:
+    - restorecon
+    - -v
+    - "{{ mcp_victoriatraces_bin_dir }}/mcp-victoriatraces"
+  register: restorecon_result
+  changed_when: restorecon_result.stdout | length > 0
+  when:
+  - ansible_facts['selinux'] is defined
+  - ansible_facts['selinux'].status == "enabled"
+  - not ansible_check_mode

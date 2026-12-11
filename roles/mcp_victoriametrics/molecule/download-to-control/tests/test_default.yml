@@ -1,0 +1,23 @@
+service:
+  "mcp-victoriametrics":
+    enabled: true
+    running: true
+
+port:
+  tcp:8080:
+    listening: true
+
+file:
+  /usr/local/bin/mcp-victoriametrics:
+    exists: true
+    filetype: file
+    mode: "0751"
+    owner: root
+    group: mcp-victoriametrics
+  /etc/default/mcp-victoriametrics.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^MCP_LISTEN_ADDR='127\\.0\\.0\\.1:8080'$/"

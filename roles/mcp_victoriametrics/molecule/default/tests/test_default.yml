@@ -1,0 +1,61 @@
+service:
+  "mcp-victoriametrics":
+    enabled: true
+    running: true
+
+port:
+  tcp:8080:
+    listening: true
+
+user:
+  mcp-victoriametrics:
+    exists: true
+    shell: /usr/sbin/nologin
+
+group:
+  mcp-victoriametrics:
+    exists: true
+
+command:
+  "/usr/local/bin/mcp-victoriametrics --version":
+    exit-status: 0
+    stdout:
+      - "/^mcp-victoriametrics v1\\.22\\.0 /"
+
+file:
+  /usr/local/bin/mcp-victoriametrics:
+    exists: true
+    filetype: file
+    mode: "0751"
+    owner: root
+    group: mcp-victoriametrics
+  /etc/systemd/system/mcp-victoriametrics.service:
+    exists: true
+    contains:
+      - "/^User=mcp-victoriametrics$/"
+      - "/^Group=mcp-victoriametrics$/"
+      - "/^ExecStart=\\/usr\\/local\\/bin\\/mcp-victoriametrics$/"
+      - "PrivateTmp=yes"
+      - "ProtectHome=yes"
+      - "NoNewPrivileges=yes"
+      - "ProtectSystem=full"
+      - "ProtectControlGroups=true"
+      - "ProtectKernelModules=true"
+      - "ProtectKernelTunables=yes"
+      - "/^EnvironmentFile=\\/etc\\/default\\/mcp-victoriametrics\\.env$/"
+  /etc/default/mcp-victoriametrics.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^VM_INSTANCE_ENTRYPOINT='http:\\/\\/127\\.0\\.0\\.1:8428'$/"
+      - "/^VM_INSTANCE_TYPE='single'$/"
+      - "/^MCP_SERVER_MODE='http'$/"
+      - "/^MCP_LISTEN_ADDR='127\\.0\\.0\\.1:8080'$/"
+      - "/^MCP_AUTH_TOKEN='molecule-test-token'$/"
+      - "/^MCP_DISABLED_TOOLS='export,flags'$/"
+      - "/^MCP_MAX_RESPONSE_SIZE='16777216'$/"
+      - "/^MCP_DISABLE_RESOURCES='False'$/"
+      - "/^MCP_LOG_LEVEL='info'$/"
+      - "/^MCP_PASSTHROUGH_HEADERS=''$/"

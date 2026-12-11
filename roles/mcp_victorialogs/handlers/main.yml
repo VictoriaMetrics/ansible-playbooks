@@ -1,0 +1,7 @@
+---
+- name: Restart mcp-victorialogs service
+  become: true
+  ansible.builtin.service:
+    name: "{{ mcp_victorialogs_service_name }}"
+    state: restarted
+  when: mcp_victorialogs_unit_file.stat.exists

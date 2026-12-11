@@ -1,0 +1,15 @@
+---
+- name: Converge
+  hosts: all
+  become: yes
+  vars:
+    mcp_victorialogs_install_download_to_control: true
+  tasks:
+    - name: "Include mcp_victorialogs"
+      vars:
+        mcp_victorialogs_service_env:
+          VL_INSTANCE_ENTRYPOINT: "http://127.0.0.1:9428"
+          MCP_SERVER_MODE: "http"
+          MCP_LISTEN_ADDR: "127.0.0.1:8081"
+      ansible.builtin.include_role:
+        name: "mcp_victorialogs"

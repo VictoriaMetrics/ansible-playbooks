@@ -1,0 +1,20 @@
+service:
+  "mcp-victoriatraces":
+    enabled: true
+    running: true
+
+port:
+  # Go listens on 0.0.0.0 with a dual-stack IPv6 socket
+  tcp6:8082:
+    listening: true
+
+file:
+  /etc/default/mcp-victoriatraces.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^VT_INSTANCE_ENTRYPOINT='http:\\/\\/127\\.0\\.0\\.1:10428'$/"
+      - "/^MCP_SERVER_MODE='http'$/"
+      - "/^MCP_LISTEN_ADDR='0\\.0\\.0\\.0:8082'$/"

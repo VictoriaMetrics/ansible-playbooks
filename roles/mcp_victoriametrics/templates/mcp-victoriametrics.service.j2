@@ -1,0 +1,38 @@
+{{ ansible_managed | comment }}
+
+[Unit]
+Description=VictoriaMetrics MCP server
+After=network.target
+
+[Service]
+Type=simple
+User={{ mcp_victoriametrics_system_user }}
+Group={{ mcp_victoriametrics_system_group }}
+ExecStart={{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics
+
+SyslogIdentifier={{ mcp_victoriametrics_service_name }}
+Restart=always
+
+PrivateTmp=yes
+ProtectHome={{ mcp_victoriametrics_systemd_protect_home }}
+NoNewPrivileges=yes
+
+ProtectSystem=full
+
+{% if mcp_victoriametrics_systemd_version | int >= 232 %}
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=yes
+{% endif %}
+
+EnvironmentFile={{ mcp_victoriametrics_service_env_data_file }}
+{% if mcp_victoriametrics_exec_start_post != "" %}
+ExecStartPost={{ mcp_victoriametrics_exec_start_post }}
+{% endif %}
+
+{% if mcp_victoriametrics_exec_stop != "" %}
+ExecStop={{ mcp_victoriametrics_exec_stop }}
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target
