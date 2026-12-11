@@ -1,0 +1,23 @@
+service:
+  "mcp-victorialogs":
+    enabled: true
+    running: true
+
+port:
+  tcp:8081:
+    listening: true
+
+file:
+  /usr/local/bin/mcp-victorialogs:
+    exists: true
+    filetype: file
+    mode: "0751"
+    owner: root
+    group: mcp-victorialogs
+  /etc/default/mcp-victorialogs.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^MCP_LISTEN_ADDR='127\\.0\\.0\\.1:8081'$/"

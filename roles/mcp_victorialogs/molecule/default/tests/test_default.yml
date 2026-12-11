@@ -1,0 +1,60 @@
+service:
+  "mcp-victorialogs":
+    enabled: true
+    running: true
+
+port:
+  tcp:8081:
+    listening: true
+
+user:
+  mcp-victorialogs:
+    exists: true
+    shell: /usr/sbin/nologin
+
+group:
+  mcp-victorialogs:
+    exists: true
+
+command:
+  "/usr/local/bin/mcp-victorialogs --version":
+    exit-status: 0
+    stdout:
+      - "/^mcp-victorialogs v1\\.11\\.0 /"
+
+file:
+  /usr/local/bin/mcp-victorialogs:
+    exists: true
+    filetype: file
+    mode: "0751"
+    owner: root
+    group: mcp-victorialogs
+  /etc/systemd/system/mcp-victorialogs.service:
+    exists: true
+    contains:
+      - "/^User=mcp-victorialogs$/"
+      - "/^Group=mcp-victorialogs$/"
+      - "/^ExecStart=\\/usr\\/local\\/bin\\/mcp-victorialogs$/"
+      - "PrivateTmp=yes"
+      - "ProtectHome=yes"
+      - "NoNewPrivileges=yes"
+      - "ProtectSystem=full"
+      - "ProtectControlGroups=true"
+      - "ProtectKernelModules=true"
+      - "ProtectKernelTunables=yes"
+      - "/^EnvironmentFile=\\/etc\\/default\\/mcp-victorialogs\\.env$/"
+  /etc/default/mcp-victorialogs.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^VL_INSTANCE_ENTRYPOINT='http:\\/\\/127\\.0\\.0\\.1:9428'$/"
+      - "/^MCP_SERVER_MODE='http'$/"
+      - "/^MCP_LISTEN_ADDR='127\\.0\\.0\\.1:8081'$/"
+      - "/^MCP_AUTH_TOKEN='molecule-test-token'$/"
+      - "/^MCP_DISABLED_TOOLS='hits,facets'$/"
+      - "/^VL_DEFAULT_TENANT_ID='0'$/"
+      - "/^MCP_STATELESS='False'$/"
+      - "/^MCP_LOG_LEVEL='info'$/"
+      - "/^MCP_PASSTHROUGH_HEADERS=''$/"

@@ -1,0 +1,6 @@
+---
+- name: Restart mcp-victoriametrics service
+  become: true
+  ansible.builtin.service:
+    name: "{{ mcp_victoriametrics_service_name }}"
+    state: restarted

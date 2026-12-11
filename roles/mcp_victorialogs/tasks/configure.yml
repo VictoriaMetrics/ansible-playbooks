@@ -1,0 +1,33 @@
+---
+- name: Configure env data file
+  ansible.builtin.template:
+    src: service.env.j2
+    dest: "{{ mcp_victorialogs_service_env_data_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: "{{ mcp_victorialogs_ansible_no_log }}"
+  notify: Restart mcp-victorialogs service
+
+- name: Copy mcp-victorialogs systemd unit file
+  ansible.builtin.template:
+    src: mcp-victorialogs.service.j2
+    dest: "/etc/systemd/system/{{ mcp_victorialogs_service_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: config_template
+  notify: Restart mcp-victorialogs service
+
+- name: Daemon-reload mcp-victorialogs service # noqa: no-handler
+  become: true
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: config_template is changed
+  changed_when: config_template is changed
+
+- name: Ensure mcp-victorialogs service is enabled on boot
+  become: true
+  ansible.builtin.systemd:
+    name: "{{ mcp_victorialogs_service_name }}"
+    enabled: true

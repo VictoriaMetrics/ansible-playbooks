@@ -1,0 +1,36 @@
+---
+- name: Converge accepted input variants
+  hosts: all
+  become: yes
+  tasks:
+    - name: "Accept an upper-case MCP_SERVER_MODE"
+      vars:
+        mcp_victorialogs_service_env:
+          VL_INSTANCE_ENTRYPOINT: "http://127.0.0.1:9428"
+          MCP_SERVER_MODE: "HTTP"
+      ansible.builtin.include_role:
+        name: "mcp_victorialogs"
+        tasks_from: preinstall
+
+- name: Converge
+  hosts: all
+  become: yes
+  vars:
+    vm_ansible_no_log: false
+  tasks:
+    - name: "Include mcp_victorialogs"
+      vars:
+        mcp_victorialogs_service_env:
+          VL_INSTANCE_ENTRYPOINT: "http://127.0.0.1:9428"
+          MCP_SERVER_MODE: "http"
+          MCP_LISTEN_ADDR: "127.0.0.1:8081"
+          MCP_AUTH_TOKEN: "molecule-test-token"
+          MCP_DISABLED_TOOLS:
+            - hits
+            - facets
+          VL_DEFAULT_TENANT_ID: 0
+          MCP_STATELESS: false
+          MCP_LOG_LEVEL: "info"
+          MCP_PASSTHROUGH_HEADERS: []
+      ansible.builtin.include_role:
+        name: "mcp_victorialogs"

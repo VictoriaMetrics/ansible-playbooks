@@ -1,0 +1,31 @@
+---
+mcp_victoriatraces_version: "v1.6.0"
+mcp_victoriatraces_service_name: "mcp-victoriatraces"
+
+mcp_victoriatraces_repo_url: "https://github.com/VictoriaMetrics/mcp-victoriatraces"
+mcp_victoriatraces_download_url: "{{ mcp_victoriatraces_repo_url }}/releases/download/{{ mcp_victoriatraces_version }}/mcp-victoriatraces_Linux_{{ mcp_victoriatraces_arch }}.tar.gz"
+
+mcp_victoriatraces_system_user: "mcp-victoriatraces"
+mcp_victoriatraces_system_group: "{{ mcp_victoriatraces_system_user }}"
+
+mcp_victoriatraces_install_download_to_control: false
+mcp_victoriatraces_bin_dir: /usr/local/bin
+
+mcp_victoriatraces_ansible_no_log: "{{ vm_ansible_no_log | default(true) }}"
+
+vm_proxy_http: ""
+vm_proxy_https: ""
+
+mcp_victoriatraces_exec_start_post: ""
+mcp_victoriatraces_exec_stop: ""
+
+# See https://www.freedesktop.org/software/systemd/man/systemd.exec.html#ProtectHome=
+# Available options: 'yes', 'read-only', 'tmpfs'
+mcp_victoriatraces_systemd_protect_home: "yes"
+
+# See https://github.com/VictoriaMetrics/mcp-victoriatraces#configuration
+mcp_victoriatraces_service_env:
+  VT_INSTANCE_ENTRYPOINT: "http://127.0.0.1:10428"
+  MCP_SERVER_MODE: "http"
+  MCP_LISTEN_ADDR: "0.0.0.0:8082"
+mcp_victoriatraces_service_env_data_file: "/etc/default/{{ mcp_victoriatraces_service_name }}.env"

@@ -1,0 +1,129 @@
+---
+- name: Create mcp-victoriametrics system group
+  ansible.builtin.group:
+    name: "{{ mcp_victoriametrics_system_group }}"
+    state: present
+    system: true
+  when: mcp_victoriametrics_system_group != "root"
+
+- name: Create mcp-victoriametrics system user
+  ansible.builtin.user:
+    name: "{{ mcp_victoriametrics_system_user }}"
+    groups: "{{ mcp_victoriametrics_system_group }}"
+    append: true
+    shell: /usr/sbin/nologin
+    system: true
+    createhome: false
+  when: mcp_victoriametrics_system_user != "root"
+
+- name: Ensure existence of bin directory
+  ansible.builtin.file:
+    path: "{{ mcp_victoriametrics_bin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install directly to target host
+  when:
+  - not mcp_victoriametrics_install_download_to_control | bool
+  - not ansible_check_mode
+  - mcp_victoriametrics_needs_install | bool
+  block:
+  - name: Create download dir on target host
+    ansible.builtin.tempfile:
+      state: directory
+      suffix: -mcp-victoriametrics
+    register: mcp_victoriametrics_download_dir
+
+  - name: Download and unarchive mcp-victoriametrics release binary
+    environment:
+      http_proxy: "{{ vm_proxy_http }}"
+      https_proxy: "{{ vm_proxy_https }}"
+    ansible.builtin.unarchive:
+      src: "{{ mcp_victoriametrics_download_url }}"
+      dest: "{{ mcp_victoriametrics_download_dir.path }}"
+      remote_src: yes
+      include:
+      - mcp-victoriametrics
+      extra_opts:
+      - --no-same-owner
+
+  - name: Replace mcp-victoriametrics binary at target dir
+    notify: Restart mcp-victoriametrics service
+    ansible.builtin.copy:
+      src: "{{ mcp_victoriametrics_download_dir.path }}/mcp-victoriametrics"
+      dest: "{{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics"
+      mode: "0751"
+      owner: root
+      group: "{{ mcp_victoriametrics_system_group }}"
+      remote_src: true
+
+  always:
+  - name: Clear download dir on target host
+    ansible.builtin.file:
+      path: "{{ mcp_victoriametrics_download_dir.path }}"
+      state: absent
+    when:
+    - mcp_victoriametrics_download_dir.path is defined
+
+- name: Install via control host
+  when:
+  - mcp_victoriametrics_install_download_to_control | bool
+  - not ansible_check_mode
+  - mcp_victoriametrics_needs_install | bool
+  block:
+  - name: Create download dir on control host
+    ansible.builtin.tempfile:
+      state: directory
+      suffix: -mcp-victoriametrics
+    register: mcp_victoriametrics_download_dir
+    delegate_to: localhost
+    become: no
+
+  - name: Download and unarchive mcp-victoriametrics release binary
+    environment:
+      http_proxy: "{{ vm_proxy_http }}"
+      https_proxy: "{{ vm_proxy_https }}"
+    ansible.builtin.unarchive:
+      src: "{{ mcp_victoriametrics_download_url }}"
+      dest: "{{ mcp_victoriametrics_download_dir.path }}"
+      remote_src: yes
+      include:
+      - mcp-victoriametrics
+      extra_opts:
+      - --no-same-owner
+    delegate_to: localhost
+    become: no
+
+  - name: Copy mcp-victoriametrics binary to target host
+    notify: Restart mcp-victoriametrics service
+    ansible.builtin.copy:
+      src: "{{ mcp_victoriametrics_download_dir.path }}/mcp-victoriametrics"
+      dest: "{{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics"
+      mode: "0751"
+      owner: root
+      group: "{{ mcp_victoriametrics_system_group }}"
+
+  always:
+  - name: Clear download dir on control host
+    delegate_to: localhost
+    become: no
+    ansible.builtin.file:
+      path: "{{ mcp_victoriametrics_download_dir.path }}"
+      state: absent
+    when:
+    - mcp_victoriametrics_download_dir.path is defined
+
+- name: Restore SELinux context for mcp-victoriametrics binary
+  ansible.builtin.command:
+    argv:
+    - restorecon
+    - -v
+    - "{{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics"
+  register: restorecon_result
+  changed_when: "'relabeled' in restorecon_result.stdout"
+  when:
+  - ansible_facts['selinux'] is defined
+  - ansible_facts['selinux'].status == "enabled"
+  - not ansible_check_mode

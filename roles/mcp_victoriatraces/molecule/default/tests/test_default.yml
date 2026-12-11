@@ -1,0 +1,59 @@
+service:
+  "mcp-victoriatraces":
+    enabled: true
+    running: true
+
+port:
+  tcp:8082:
+    listening: true
+
+user:
+  mcp-victoriatraces:
+    exists: true
+    shell: /usr/sbin/nologin
+
+group:
+  mcp-victoriatraces:
+    exists: true
+
+command:
+  "/usr/local/bin/mcp-victoriatraces --version":
+    exit-status: 0
+    stdout:
+      - "/^mcp-victoriatraces v1\\.6\\.0 /"
+
+file:
+  /usr/local/bin/mcp-victoriatraces:
+    exists: true
+    filetype: file
+    mode: "0751"
+    owner: root
+    group: mcp-victoriatraces
+  /etc/systemd/system/mcp-victoriatraces.service:
+    exists: true
+    contains:
+      - "/^User=mcp-victoriatraces$/"
+      - "/^Group=mcp-victoriatraces$/"
+      - "/^ExecStart=\\/usr\\/local\\/bin\\/mcp-victoriatraces$/"
+      - "PrivateTmp=yes"
+      - "ProtectHome=yes"
+      - "NoNewPrivileges=yes"
+      - "ProtectSystem=full"
+      - "ProtectControlGroups=true"
+      - "ProtectKernelModules=true"
+      - "ProtectKernelTunables=yes"
+      - "/^EnvironmentFile=\\/etc\\/default\\/mcp-victoriatraces\\.env$/"
+  /etc/default/mcp-victoriatraces.env:
+    exists: true
+    mode: "0600"
+    owner: root
+    group: root
+    contains:
+      - "/^VT_INSTANCE_ENTRYPOINT='http:\\/\\/127\\.0\\.0\\.1:10428'$/"
+      - "/^MCP_SERVER_MODE='http'$/"
+      - "/^MCP_LISTEN_ADDR='127\\.0\\.0\\.1:8082'$/"
+      - "/^MCP_AUTH_TOKEN='molecule-test-token'$/"
+      - "/^MCP_DISABLED_TOOLS='services,dependencies'$/"
+      - "/^VT_DEFAULT_TENANT_ID='0'$/"
+      - "/^MCP_LOG_LEVEL='info'$/"
+      - "/^MCP_PASSTHROUGH_HEADERS=''$/"

@@ -1,6 +1,7 @@
-ROLES := vmsingle vmagent vmalert vminsert vmstorage vmselect vmauth vlsingle vlagent vtsingle vtagent
+MCP_ROLES := mcp_victoriametrics mcp_victorialogs mcp_victoriatraces
+ROLES := vmsingle vmagent vmalert vminsert vmstorage vmselect vmauth vlsingle vlagent vtsingle vtagent $(MCP_ROLES)
 
-# Roles that have enterprise scenarios (vtsingle and vtagent don't)
+# Roles that have enterprise scenarios (vtsingle, vtagent, mcp_victoriametrics, mcp_victorialogs and mcp_victoriatraces don't)
 ENTERPRISE_ROLES := vmsingle vmagent vmalert vminsert vmstorage vmselect vmauth vlsingle vlagent
 
 init-venv:
@@ -81,6 +82,11 @@ molecule-destroy: $(addprefix molecule-destroy-,$(ROLES)) molecule-destroy-clust
 molecule-destroy-enterprise: $(addprefix molecule-destroy-,$(addsuffix -enterprise,$(ENTERPRISE_ROLES))) molecule-destroy-cluster-integration-enterprise
 molecule-destroy-proxy: $(addprefix molecule-destroy-,$(addsuffix -proxy,$(ROLES)))
 molecule-destroy-download-to-control: $(addprefix molecule-destroy-,$(addsuffix -download-to-control,$(ROLES)))
+
+# All scenarios of the MCP server roles
+MCP_SCENARIOS := $(MCP_ROLES) $(addsuffix -proxy,$(MCP_ROLES)) $(addsuffix -download-to-control,$(MCP_ROLES))
+molecule-converge-mcp: $(addprefix molecule-converge-,$(MCP_SCENARIOS))
+molecule-destroy-mcp: $(addprefix molecule-destroy-,$(MCP_SCENARIOS))
 
 molecule-converge-selinux:
 	MOLECULE_DISTRO=rockylinux10 $(MAKE) molecule-converge

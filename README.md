@@ -67,6 +67,9 @@ Collection includes the following roles:
 - [vlagent](./roles/vlagent) - installs and configures [`vlagent`](https://docs.victoriametrics.com/victorialogs/vlagent/)
 - [vtsingle](./roles/vtsingle) - installs and configures [VictoriaTraces single node](https://docs.victoriametrics.com/victoriatraces/)
 - [vtagent](./roles/vtagent) - installs and configures [`vtagent`](https://docs.victoriametrics.com/victoriatraces/vtagent/)
+- [mcp_victoriametrics](./roles/mcp_victoriametrics) - installs and configures [`mcp-victoriametrics`](https://github.com/VictoriaMetrics/mcp-victoriametrics), the MCP server for VictoriaMetrics
+- [mcp_victorialogs](./roles/mcp_victorialogs) - installs and configures [`mcp-victorialogs`](https://github.com/VictoriaMetrics/mcp-victorialogs), the MCP server for VictoriaLogs
+- [mcp_victoriatraces](./roles/mcp_victoriatraces) - installs and configures [`mcp-victoriatraces`](https://github.com/VictoriaMetrics/mcp-victoriatraces), the MCP server for VictoriaTraces
 
 See [cluster](playbooks/cluster.yml), [vlcluster](playbooks/vlcluster.yml), [vtcluster](playbooks/vtcluster.yml), [vmsingle](playbooks/vmsingle.yml) and the high availability ([vlsingle-ha](playbooks/vlsingle-ha.yml), [vlcluster-ha](playbooks/vlcluster-ha.yml), [vtsingle-ha](playbooks/vtsingle-ha.yml), [vtcluster-ha](playbooks/vtcluster-ha.yml)) playbooks for examples of how to use these
 roles.
@@ -97,6 +100,8 @@ The following commands are useful for development:
 - `make molecule-converge` - runs molecule converge for default scenario of all roles
 - `make molecule-converge-integration` - runs molecule converge for integration scenario of all roles
 - `make molecule-converge-ha-integration` - runs molecule converge for high availability scenarios, not included in `molecule-converge-integration`
+- `make molecule-converge-mcp` - runs molecule converge for all scenarios of the MCP server roles
 - `make molecule-destroy` - destroys all molecule instances created during testing
+- `make molecule-destroy-mcp` - destroys molecule instances of the MCP server roles
 
 Refer to [Makefile](./Makefile) for the full list of commands.

@@ -1,0 +1,92 @@
+---
+- name: Assert usage of systemd as an init system
+  ansible.builtin.assert:
+    that: ansible_facts['service_mgr'] == 'systemd'
+    msg: "This role only works with systemd"
+
+- name: Validate env keys
+  vars:
+    env_key_pattern: '^[A-Za-z_][A-Za-z0-9_]*\Z'
+    env_invalid_keys: >-
+      {{ mcp_victoriametrics_service_env.keys() | map('string')
+         | reject('match', env_key_pattern) | list }}
+  ansible.builtin.assert:
+    that:
+      - mcp_victoriametrics_service_env is mapping
+      - env_invalid_keys | length == 0
+    fail_msg: >-
+      {{ 'mcp_victoriametrics_service_env must be a mapping' if mcp_victoriametrics_service_env is not mapping
+      else 'Invalid env keys: ' ~ (env_invalid_keys | join(', ')) }}
+
+- name: Validate env values
+  vars:
+    env_invalid_value_keys: >-
+      {%- set ns = namespace(bad=[]) -%}
+      {%- for key, value in mcp_victoriametrics_service_env.items() -%}
+      {%- for item in (value if value | type_debug == 'list' else [value]) | map('string') -%}
+      {%- if "'" in item or "\n" in item or "\r" in item -%}
+      {%- set ns.bad = ns.bad + [key | string] -%}
+      {%- endif -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ ns.bad | unique | join(', ') }}
+  ansible.builtin.assert:
+    that: env_invalid_value_keys | length == 0
+    fail_msg: "Env values must be single-line and contain no single quote. Invalid keys: {{ env_invalid_value_keys }}"
+
+- name: Validate server mode
+  ansible.builtin.assert:
+    that:
+      - "'MCP_SERVER_MODE' in mcp_victoriametrics_service_env"
+      - mcp_victoriametrics_service_env['MCP_SERVER_MODE'] | string | lower in ['http', 'sse']
+    fail_msg: "MCP_SERVER_MODE must be set to 'http' or 'sse'"
+
+- name: Get systemd version
+  ansible.builtin.command: systemctl --version
+  changed_when: false
+  check_mode: false
+  register: __systemd_version
+
+- name: Set systemd version fact
+  ansible.builtin.set_fact:
+    mcp_victoriametrics_systemd_version: "{{ __systemd_version.stdout_lines[0].split(' ')[1] }}"
+
+- name: Check if mcp-victoriametrics is installed
+  ansible.builtin.stat:
+    path: "{{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics"
+  changed_when: false
+  check_mode: false
+  register: mcp_victoriametrics_is_installed
+
+- name: Check current mcp-victoriametrics version
+  ansible.builtin.command:
+    argv:
+      - "{{ mcp_victoriametrics_bin_dir }}/mcp-victoriametrics"
+      - --version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  register: mcp_victoriametrics_current_version
+  when: mcp_victoriametrics_is_installed.stat.exists | bool
+
+- name: Get latest mcp-victoriametrics version via GitHub redirect
+  ansible.builtin.uri:
+    url: "{{ mcp_victoriametrics_repo_url }}/releases/latest"
+    method: HEAD
+    return_content: false
+    follow_redirects: false
+    status_code: 302,200
+  register: gh_redirect
+  when: mcp_victoriametrics_version == "latest"
+
+- name: Extract version from Location header
+  ansible.builtin.set_fact:
+    mcp_victoriametrics_version: "{{ (gh_redirect.location | regex_search('/releases/tag/(v[0-9].*)', '\\1'))[0] }}"
+  when: mcp_victoriametrics_version == "latest"
+
+- name: Check if mcp-victoriametrics binary needs to be installed
+  ansible.builtin.set_fact:
+    mcp_victoriametrics_needs_install: >-
+      {{ not mcp_victoriametrics_is_installed.stat.exists
+         or ('mcp-victoriametrics ' ~ mcp_victoriametrics_version ~ ' ')
+            not in mcp_victoriametrics_current_version.stdout }}

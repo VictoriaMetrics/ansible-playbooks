@@ -1,0 +1,11 @@
+---
+# ansible_facts.architecture -> release asset architecture
+mcp_victorialogs_arch_map:
+  x86_64: "x86_64"
+  aarch64: "arm64"
+  armv8l: "armv6"
+  armv7l: "armv6"
+  armv6l: "armv6"
+  i386: "i386"
+
+mcp_victorialogs_arch: "{{ mcp_victorialogs_arch_map[ansible_facts['architecture']] }}"

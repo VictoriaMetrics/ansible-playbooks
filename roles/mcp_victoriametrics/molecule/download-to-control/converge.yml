@@ -1,0 +1,16 @@
+---
+- name: Converge
+  hosts: all
+  become: yes
+  vars:
+    mcp_victoriametrics_install_download_to_control: true
+  tasks:
+    - name: "Include mcp_victoriametrics"
+      vars:
+        mcp_victoriametrics_service_env:
+          VM_INSTANCE_ENTRYPOINT: "http://127.0.0.1:8428"
+          VM_INSTANCE_TYPE: "single"
+          MCP_SERVER_MODE: "http"
+          MCP_LISTEN_ADDR: "127.0.0.1:8080"
+      ansible.builtin.include_role:
+        name: "mcp_victoriametrics"

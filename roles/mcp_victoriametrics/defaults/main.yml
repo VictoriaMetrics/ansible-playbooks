@@ -1,0 +1,32 @@
+---
+mcp_victoriametrics_version: "v1.22.0"
+mcp_victoriametrics_service_name: "mcp-victoriametrics"
+
+mcp_victoriametrics_repo_url: "https://github.com/VictoriaMetrics/mcp-victoriametrics"
+mcp_victoriametrics_download_url: "{{ mcp_victoriametrics_repo_url }}/releases/download/{{ mcp_victoriametrics_version }}/mcp-victoriametrics_Linux_{{ mcp_victoriametrics_arch }}.tar.gz"
+
+mcp_victoriametrics_system_user: "mcp-victoriametrics"
+mcp_victoriametrics_system_group: "{{ mcp_victoriametrics_system_user }}"
+
+mcp_victoriametrics_install_download_to_control: false
+mcp_victoriametrics_bin_dir: /usr/local/bin
+
+mcp_victoriametrics_ansible_no_log: "{{ vm_ansible_no_log | default(true) }}"
+
+vm_proxy_http: ""
+vm_proxy_https: ""
+
+mcp_victoriametrics_exec_start_post: ""
+mcp_victoriametrics_exec_stop: ""
+
+# See https://www.freedesktop.org/software/systemd/man/systemd.exec.html#ProtectHome=
+# Available options: 'yes', 'read-only', 'tmpfs'
+mcp_victoriametrics_systemd_protect_home: "yes"
+
+# See https://github.com/VictoriaMetrics/mcp-victoriametrics#configuration
+mcp_victoriametrics_service_env:
+  VM_INSTANCE_ENTRYPOINT: "http://127.0.0.1:8428"
+  VM_INSTANCE_TYPE: "single"
+  MCP_SERVER_MODE: "http"
+  MCP_LISTEN_ADDR: "0.0.0.0:8080"
+mcp_victoriametrics_service_env_data_file: "/etc/default/{{ mcp_victoriametrics_service_name }}.env"
