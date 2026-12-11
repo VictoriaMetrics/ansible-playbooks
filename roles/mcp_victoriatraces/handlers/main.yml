@@ -4,3 +4,4 @@
   ansible.builtin.service:
     name: "{{ mcp_victoriatraces_service_name }}"
     state: restarted
+  when: mcp_victoriatraces_unit_file.stat.exists

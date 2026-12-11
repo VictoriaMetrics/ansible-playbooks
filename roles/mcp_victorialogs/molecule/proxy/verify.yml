@@ -1,10 +1,11 @@
 ---
 - name: Verify
-  hosts: mcp-victorialogs-proxy-debian13
+  hosts: test_target
   become: true
   vars:
     goss_version: v0.4.9
     goss_arch: amd64
+    goss_sha256sum: 87dd36cfa1b8b50554e6e2ca29168272e26755b19ba5438341f7c66b36decc19
     goss_bin: /usr/local/bin/goss
     goss_url: "https://github.com/aelsabbahy/goss/releases/download/{{ goss_version }}/goss-linux-{{ goss_arch }}"
     goss_test_directory: /tmp/molecule/goss
@@ -14,6 +15,7 @@
       ansible.builtin.get_url:
         url: "{{ goss_url }}"
         dest: "{{ goss_bin }}"
+        checksum: "sha256:{{ goss_sha256sum }}"
         mode: "u=rwx,go=rx"
       register: download_goss
       until: download_goss is succeeded
@@ -39,6 +41,11 @@
       changed_when: false
       become: false
 
+    - name: Assert Goss tests were found
+      ansible.builtin.assert:
+        that: test_files.files | length > 0
+        fail_msg: "No Goss test files found in {{ lookup('env', 'MOLECULE_VERIFIER_TEST_DIRECTORY') }}"
+
     - name: Debug
       ansible.builtin.debug:
         msg: "{{ test_files.files }}"
@@ -54,36 +61,26 @@
       loop_control:
         label: "{{ item.path | basename }}"
 
-    - name: Register test files
-      ansible.builtin.find:
-        paths:
-          - "{{ goss_test_directory }}"
-        patterns:
-          - "test_*.yml"
-      register: test_files
+    # Run exactly the files copied above, not a second search of the directory.
+    - name: Execute Goss tests # noqa: no-changed-when
+      ansible.builtin.command: "{{ goss_bin }} -g {{ item }} validate --format {{ goss_format }}"
+      register: test_results
+      with_items: "{{ test_files.files | map(attribute='path') | map('basename') | map('regex_replace', '^', goss_test_directory ~ '/') | list }}"
+      loop_control:
+        label: "{{ item | basename }}"
+      failed_when: false
 
-    - name: Run verify
-      when: test_files is succeeded
-      block:
-        - name: Execute Goss tests # noqa: no-changed-when
-          ansible.builtin.command: "{{ goss_bin }} -g {{ item }} validate --format {{ goss_format }}"
-          register: test_results
-          with_items: "{{ test_files.files | map(attribute='path') | list }}"
-          loop_control:
-            label: "{{ item | basename }}"
-          failed_when: false
+    - name: Display details about the Goss results
+      ansible.builtin.debug:
+        msg: "{{ item.stdout_lines }}"
+      with_items: "{{ test_results.results }}"
+      loop_control:
+        label: "{{ item[item.ansible_loop_var] | basename }}"
 
-        - name: Display details about the Goss results
-          ansible.builtin.debug:
-            msg: "{{ item.stdout_lines }}"
-          with_items: "{{ test_results.results }}"
-          loop_control:
-            label: "{{ item[item.ansible_loop_var] | basename }}"
-
-        - name: Fail when tests fail
-          ansible.builtin.fail:
-            msg: "Goss failed to validate"
-          when: item.rc != 0
-          with_items: "{{ test_results.results }}"
-          loop_control:
-            label: "{{ item[item.ansible_loop_var] | basename }}"
+    - name: Fail when tests fail
+      ansible.builtin.fail:
+        msg: "Goss failed to validate"
+      when: item.rc != 0
+      with_items: "{{ test_results.results }}"
+      loop_control:
+        label: "{{ item[item.ansible_loop_var] | basename }}"

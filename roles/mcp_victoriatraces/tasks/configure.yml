@@ -26,8 +26,14 @@
   when: config_template is changed
   changed_when: config_template is changed
 
+- name: Check mcp-victoriatraces systemd unit file
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ mcp_victoriatraces_service_name }}.service"
+  register: mcp_victoriatraces_unit_file
+
 - name: Ensure mcp-victoriatraces service is enabled on boot
   become: true
   ansible.builtin.systemd:
     name: "{{ mcp_victoriatraces_service_name }}"
     enabled: true
+  when: mcp_victoriatraces_unit_file.stat.exists

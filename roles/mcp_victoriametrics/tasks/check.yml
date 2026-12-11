@@ -1,6 +1,8 @@
 ---
 - name: "Ensure mcp-victoriametrics service started {{ mcp_victoriametrics_service_name }}"
+  become: true
   ansible.builtin.service:
     name: "{{ mcp_victoriametrics_service_name }}"
     state: started
     enabled: yes
+  when: mcp_victoriametrics_unit_file.stat.exists

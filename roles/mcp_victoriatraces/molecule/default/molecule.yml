@@ -8,7 +8,7 @@ dependency:
 driver:
   name: docker
 platforms:
-  - name: mcp-victoriatraces-debian13
+  - name: mcp-victoriatraces-${MOLECULE_DISTRO:-debian13}
     image: "geerlingguy/docker-${MOLECULE_DISTRO:-debian13}-ansible:latest"
     command: ${MOLECULE_DOCKER_COMMAND:-""}
     volumes:

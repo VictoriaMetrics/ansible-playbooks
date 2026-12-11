@@ -4,6 +4,13 @@
     that: ansible_facts['service_mgr'] == 'systemd'
     msg: "This role only works with systemd"
 
+- name: Validate architecture
+  ansible.builtin.assert:
+    that: ansible_facts['architecture'] in mcp_victorialogs_arch_map
+    fail_msg: >-
+      Unsupported architecture: {{ ansible_facts['architecture'] }}.
+      Supported: {{ mcp_victorialogs_arch_map.keys() | join(', ') }}
+
 - name: Validate env keys
   vars:
     env_key_pattern: '^[A-Za-z_][A-Za-z0-9_]*\Z'
@@ -23,8 +30,8 @@
     env_invalid_value_keys: >-
       {%- set ns = namespace(bad=[]) -%}
       {%- for key, value in mcp_victorialogs_service_env.items() -%}
-      {%- for item in (value if value | type_debug == 'list' else [value]) | map('string') -%}
-      {%- if "'" in item or "\n" in item or "\r" in item -%}
+      {%- for item in (value if value | type_debug == 'list' else [value]) -%}
+      {%- if item is none or "'" in item | string or "\n" in item | string or "\r" in item | string -%}
       {%- set ns.bad = ns.bad + [key | string] -%}
       {%- endif -%}
       {%- endfor -%}
@@ -32,7 +39,7 @@
       {{ ns.bad | unique | join(', ') }}
   ansible.builtin.assert:
     that: env_invalid_value_keys | length == 0
-    fail_msg: "Env values must be single-line and contain no single quote. Invalid keys: {{ env_invalid_value_keys }}"
+    fail_msg: "Env values must be set, single-line and contain no single quote. Invalid keys: {{ env_invalid_value_keys }}"
 
 - name: Validate server mode
   ansible.builtin.assert:
@@ -70,13 +77,19 @@
   when: mcp_victorialogs_is_installed.stat.exists | bool
 
 - name: Get latest mcp-victorialogs version via GitHub redirect
+  environment:
+    http_proxy: "{{ vm_proxy_http }}"
+    https_proxy: "{{ vm_proxy_https }}"
   ansible.builtin.uri:
     url: "{{ mcp_victorialogs_repo_url }}/releases/latest"
     method: HEAD
     return_content: false
     follow_redirects: false
-    status_code: 302,200
+    status_code: 302
   register: gh_redirect
+  # Resolve on the host that downloads the release.
+  delegate_to: "{{ 'localhost' if mcp_victorialogs_install_download_to_control | bool else inventory_hostname }}"
+  become: false
   when: mcp_victorialogs_version == "latest"
 
 - name: Extract version from Location header

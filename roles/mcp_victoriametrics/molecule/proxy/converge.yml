@@ -20,14 +20,14 @@
         dest: /etc/squid/squid.conf
         mode: '0644'
 
-    - name: Start squid service
+    - name: Restart squid service to apply the config
       ansible.builtin.service:
         name: squid
-        state: started
+        state: restarted
         enabled: yes
 
 - name: Converge
-  hosts: mcp-victoriametrics-proxy-debian13
+  hosts: test_target
   become: yes
   vars:
     mcp_victoriametrics_install_download_to_control: false
